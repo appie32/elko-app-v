@@ -542,9 +542,13 @@ export async function POST(request: Request) {
 
     }
 
-    // Het totaal staat direct onder de producten.
-    // Erna volgt alléén indien nodig het aparte blok Montage / bijzonderheden.
+    // V8: bij korte offertes staat het totaal + optionele montageafspraak
+    // als één samenhangend blok nét boven de praktische informatie.
+    // Bij langere offertes blijven de bestaande paginagrenzen leidend.
     if (y < CLOSING_MIN_Y) followingPage()
+    if (y >= CLOSING_MIN_Y) {
+      y = CLOSING_MIN_Y // flexibele witruimte TUSSEN producten en totaal, niet onder de notities
+    }
 
     page.drawRectangle({ x: M, y: y - TOTAL_HEIGHT, width: RIGHT - M, height: TOTAL_HEIGHT, color: isExecutive ? BROWN : BEIGE })
     const totalInk = isExecutive ? WHITE : BROWN

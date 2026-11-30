@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { SOURCES } from '@/lib/constants'
+import AddressSearch from '@/components/AddressSearch'
 
 export default function NewCustomerPage() {
   const router = useRouter()
@@ -45,6 +46,7 @@ export default function NewCustomerPage() {
     <div className="card">
       <h1>Klant toevoegen</h1>
       <p className="muted">Je kunt na het opslaan direct een project en inmeetafspraak voorbereiden.</p>
+      <AddressSearch onChoose={a=>setForm(p=>({...p,street:a.street,house_number:a.houseNumber,postal_code:a.postalCode,city:a.city}))}/>
       <div className="grid grid-2">
         <label>Klantnaam <input value={form.customer_name} onChange={(e) => update('customer_name', e.target.value)} /></label>
         <label>Telefoon <input value={form.phone} onChange={(e) => update('phone', e.target.value)} /></label>

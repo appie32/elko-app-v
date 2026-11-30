@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import ProductThumbnail from '@/components/ProductThumbnail'
+import MeshPicker from '@/components/MeshPicker'
 import {
   PRODUCT_GROUPS,
   getMeshOptions,
@@ -44,7 +45,8 @@ function initialForm(): FormValues {
   return {
     group: 'Horren', product: firstProduct, room: '', quantity: '1', width: '', height: '',
     ralCode: '', unitPrice: String(suggestedPrice(firstProduct) ?? ''),
-    attentionPoints: '', customerNote: '', description: '', options: startingOptions(),
+    attentionPoints: '', customerNote: '', description: '',
+    options: { ...startingOptions(), bottom_profile_color: 'Grijs' },
   }
 }
 
@@ -99,8 +101,8 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
         ...startingOptions(),
         profile_color: data.ral_code ? 'RAL-kleur op maat' : (data.profile_color || data.standard_color || 'Wit — RAL 9016'),
         mesh_type: data.mesh_type || 'Standaard horgaas',
-        bottom_profile_type: bottom.toLowerCase().includes('hoog') ? 'Hoog onderprofiel' : 'Laag onderprofiel',
-        bottom_profile_color: bottom.toLowerCase().includes('zwart') ? 'Zwart' : bottom.toLowerCase().includes('aluminium') ? 'Aluminium' : 'Wit',
+        bottom_profile_type: /hoog|normaal|standaard onderprofiel|eşikli/i.test(bottom) ? 'Hoog onderprofiel' : 'Laag onderprofiel',
+        bottom_profile_color: /zwart/i.test(bottom) ? 'Zwart' : /grijs/i.test(bottom) ? 'Grijs' : /aluminium/i.test(bottom) ? 'Aluminium' : 'Wit',
         profile_width: String(data.execution_description || '').toLowerCase().includes('3 cm')
           ? 'Smal profiel 3 cm' : preferredProfileWidth(data.product_type || ''),
         ...savedOptions,
@@ -157,15 +159,25 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
     setNotice('')
   }
   function changeOptions(key: keyof ProductOptions, value: string) {
-    setForm(previous => ({ ...previous, options: {
-      ...previous.options, [key]: value,
-      ...(key === 'profile_color' ? { profile_finish: defaultFinishForColor(value) } : {}),
-    } }))
+    setForm(previous => {
+      // Eşiksiz (laag onderprofiel) is leverbaar in grijs en zwart.
+      // Eşikli (normaal/hoog onderprofiel) behoudt de bestaande kleuren.
+      const previousBottomColor = previous.options.bottom_profile_color || ''
+      const nextBottomColor = value === 'Laag onderprofiel'
+        ? (['Grijs', 'Zwart'].includes(previousBottomColor) ? previousBottomColor : 'Grijs')
+        : (['Wit', 'Zwart', 'Aluminium'].includes(previousBottomColor) ? previousBottomColor : 'Wit')
+      return { ...previous, options: {
+        ...previous.options, [key]: value,
+        ...(key === 'profile_color' ? { profile_finish: defaultFinishForColor(value) } : {}),
+        ...(key === 'bottom_profile_type'
+          ? { bottom_profile_color: value === 'Nog te bepalen' ? 'Nog te bepalen' : nextBottomColor } : {}),
+      } }
+    })
     setNotice('')
   }
   function switchGroup(group: ProductGroup) {
     const product = productsForGroup(group)[0]
-    const opts = { ...startingOptions(), profile_width: preferredProfileWidth(product) }
+    const opts = { ...startingOptions(), profile_width: preferredProfileWidth(product), bottom_profile_color: 'Grijs' }
     opts.mesh_type = getMeshOptions(product)[0] || ''
     setForm(previous => ({ ...previous, group, product,
       unitPrice: String(suggestedPriceForSelection(product, opts) ?? ''),
@@ -181,6 +193,9 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
         ...previous.options,
         profile_width: preferredProfileWidth(product),
         mesh_type: choices[0] || '', // nieuw product begint met de standaardgaaskeuze
+        bottom_profile_color: previous.options.bottom_profile_type === 'Laag onderprofiel'
+          && !['Grijs', 'Zwart'].includes(previous.options.bottom_profile_color || '')
+          ? 'Grijs' : previous.options.bottom_profile_color,
       }
       return { ...previous, product, options: opts,
         unitPrice: String(suggestedPriceForSelection(product, opts, previous.width, previous.height) ?? ''),
@@ -318,14 +333,14 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
       {PRODUCT_GROUPS.map(group => <button type="button" key={group.key}
         style={{ ...(form.group === group.key ? selectedStyle : neutralStyle), justifyContent: 'flex-start', gap: 12, minHeight: 64, fontSize: 15 }}
         onClick={() => switchGroup(group.key)}>
-        <ProductThumbnail group={group.key} size={43}/>{group.key}
+        <ProductThumbnail group={group.key} size={54}/>{group.key}
       </button>)}
     </div>
     <h2 style={sectionStyle}>2. Product</h2>
     <div className="grid grid-2">
       {products.map(product => <button type="button" key={product}
         style={{ ...(form.product === product ? selectedStyle : neutralStyle), minHeight: 62, gap: 8, textAlign: 'left', justifyContent: 'flex-start' }}
-        onClick={() => switchProduct(product)}><ProductThumbnail group={form.group} product={product} size={43}/><span>{product}</span></button>)}
+        onClick={() => switchProduct(product)}><ProductThumbnail group={form.group} product={product} size={58}/><span>{product}</span></button>)}
     </div>
     <h2 style={sectionStyle}>3. Inmeten</h2>
     <div className="grid grid-2">
@@ -377,14 +392,16 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
     {form.group === 'Horren' && <div className="grid grid-2" style={fieldStyle}>
        {profileWidthMode(form.product) === 'select' && simpleSelect('Profielbreedte', 'profile_width', ['Breed profiel 4 cm','Smal profiel 3 cm'])}
        {profileWidthMode(form.product) === 'fixed4' && <p className="muted">Profiel: 4 cm (vaste uitvoering voor plissé hordeuren)</p>}
-      {usesMesh(form.product) && <div>
-        {getMeshOptions(form.product).length === 1
-          ? <p className="muted">Gaassoort: <strong>{getMeshOptions(form.product)[0]}</strong> (vaste uitvoering)</p>
-          : simpleSelect('Gaassoort', 'mesh_type', getMeshOptions(form.product))}
-      </div>}
+      {usesMesh(form.product) && <MeshPicker
+        value={form.options.mesh_type || getMeshOptions(form.product)[0]}
+        choices={getMeshOptions(form.product)}
+        onChange={choice => changeOptions('mesh_type',choice)}/>}
       {isHorDoor(form.product) && <>
         {simpleSelect('Onderprofiel', 'bottom_profile_type', ['Laag onderprofiel', 'Hoog onderprofiel', 'Nog te bepalen'])}
-        {simpleSelect('Onderprofielkleur', 'bottom_profile_color', ['Wit', 'Zwart', 'Aluminium', 'Nog te bepalen'])}
+        {simpleSelect('Onderprofielkleur', 'bottom_profile_color',
+          form.options.bottom_profile_type === 'Laag onderprofiel'
+            ? ['Grijs', 'Zwart']
+            : ['Wit', 'Zwart', 'Aluminium', 'Nog te bepalen'])}
       </>}
       {form.product === 'Duo opbouw plissé raamhor' && <>
         {simpleSelect('Gordijnstof', 'light_control', ['Lichtdoorlatend','Lichtwerend','Verduisterend', 'Nog te bepalen'])}
@@ -398,7 +415,7 @@ export default function ProductLineEditor({ projectId, lineId }: { projectId: st
       {simpleSelect('Lichtdoorlaat', 'light_control', ['Lichtdoorlatend', 'Lichtwerend', '100% verduisterend', 'Nog te bepalen'])}
       {simpleSelect('Bediening', 'operation', ['Top-down bottom-up (TDBU)', 'Top-down', 'Bottom-up', 'Handgreep', 'Koord', 'Nog te bepalen'])}
       {simpleSelect('Montage', 'mounting', ['In de dag', 'Op de dag', 'Zonder boren / in frame', 'Dakraam', 'Veranda / plafond', 'Nog te bepalen'])}
-      {form.product === 'Plissé & hor' && simpleSelect('Gaassoort', 'mesh_type', ['Standaard horgaas','Premium / anti-pollen gaas','Nog te bepalen'])}
+      {form.product === 'Plissé & hor' && <MeshPicker value={form.options.mesh_type || 'Standaard horgaas'} choices={getMeshOptions(form.product)} onChange={choice => changeOptions('mesh_type', choice)}/>}
     </div>}
     {(form.group === 'Screens' || form.group === 'Rolluiken') && <div className="grid grid-2" style={fieldStyle}>
       <label>Kastvorm / afmetingen<input value={form.options.cassette || ''} onChange={e => changeOptions('cassette', e.target.value)} placeholder="Bijv. kast 100 mm, vierkant" /></label>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import type { Customer } from '@/lib/types'
+import AddressSearch from '@/components/AddressSearch'
 
 const statuses = [
   'Nieuwe aanvraag',
@@ -172,6 +173,7 @@ export default function NewProjectPage() {
         <div className="card">
           <h2>Nieuwe klant</h2>
           {createdCustomerId && <p className="muted">Nieuwe klant is opgeslagen; het project kan veilig opnieuw worden geprobeerd.</p>}
+          <AddressSearch onChoose={a=>setCustomer(p=>({...p,street:a.street,house_number:a.houseNumber,postal_code:a.postalCode,city:a.city}))}/>
           <div className="grid grid-2">
             <label>Naam <input value={customer.customer_name} onChange={(e) => updateCustomer('customer_name', e.target.value)} /></label>
             <label>Telefoon <input value={customer.phone} onChange={(e) => updateCustomer('phone', e.target.value)} /></label>
@@ -195,6 +197,7 @@ export default function NewProjectPage() {
         <input type="checkbox" checked={differentAddress} onChange={(e) => setDifferentAddress(e.target.checked)} style={{ width: 'auto' }} />
         Project is op een ander adres dan het klantadres
       </label>
+      {differentAddress && <AddressSearch label="Montageadres zoeken (optioneel)" onChoose={a=>setProject(p=>({...p,project_address:`${a.street} ${a.houseNumber}`,postal_code:a.postalCode,city:a.city}))}/>}
       {differentAddress && <div className="grid grid-2" style={{ marginTop: 12 }}>
         <label>Projectadres <input value={project.project_address} onChange={(e) => updateProject('project_address', e.target.value)} /></label>
         <label>Postcode <input value={project.postal_code} onChange={(e) => updateProject('postal_code', e.target.value)} /></label>

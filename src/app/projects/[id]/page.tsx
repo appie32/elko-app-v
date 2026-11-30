@@ -141,6 +141,8 @@ export default function ProjectDetailPage() {
           <Link className="button" href={`/projects/${project.id}/product-lines/new`}>Productregel toevoegen</Link>
           <Link className="button secondary" href={`/projects/${project.id}/quote`}>Offerte maken</Link>
           <Link className="button secondary" href={`/projects/${project.id}/photos`}>Foto&apos;s / inmeetalbum</Link>
+          {['Akkoord / opdracht','Bestelling doorgezet','Montage gepland','Gemonteerd','Afgerond'].includes(project.status) &&
+            <Link className="button secondary" href={`/projects/${project.id}/supplier-order`}>Bestellijst leverancier (TR)</Link>}
           <Link className="button secondary" href={`/projects/${project.id}/appointments/new`}>Afspraak toevoegen</Link>
           <Link className="button secondary" href="/projects">Alle projecten</Link>
         </div>
