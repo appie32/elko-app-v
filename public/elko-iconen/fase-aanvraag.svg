@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="fase-aanvraag">
+<rect x="1" y="1" width="62" height="62" rx="13" fill="#F7F4EF"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M13 13H51V44H31L21 53V44H13Z" fill="none" stroke="#183247" stroke-width="3" /><path d="M20 24H45" fill="none" stroke="#8B9FA8" stroke-width="2.1" /><path d="M20 31H45" fill="none" stroke="#8B9FA8" stroke-width="2.1" /><path d="M20 38H38" fill="none" stroke="#B89B5E" stroke-width="2.1" /></g>
+</svg>

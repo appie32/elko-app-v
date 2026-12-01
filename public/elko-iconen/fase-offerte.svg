@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="fase-offerte">
+<rect x="1" y="1" width="62" height="62" rx="13" fill="#F7F4EF"/>
+<g stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="8" width="32" height="48" rx="1.5" fill="none" stroke="#183247" stroke-width="2.8"/><path d="M22 20H40" fill="none" stroke="#8B9FA8" stroke-width="2" /><path d="M22 28H40" fill="none" stroke="#8B9FA8" stroke-width="2" /><path d="M22 36H40" fill="none" stroke="#8B9FA8" stroke-width="2" /><path d="M22 46H39" fill="none" stroke="#B89B5E" stroke-width="2.7" /><circle cx="44" cy="13" r="4.0" fill="#F7F4EF" stroke="#B89B5E" stroke-width="1.8"/></g>
+</svg>

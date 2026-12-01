@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="overig">
+<rect x="1" y="1" width="62" height="62" rx="13" fill="#F7F4EF"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M20 12Q12 17 17 27L36 46Q45 55 51 46Q54 41 48 36L29 17Q25 12 20 12Z" fill="none" stroke="#183247" stroke-width="2.8" /><circle cx="43" cy="43" r="3" fill="none" stroke="#B89B5E" stroke-width="1.9"/></g>
+</svg>

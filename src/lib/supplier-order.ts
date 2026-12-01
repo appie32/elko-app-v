@@ -120,13 +120,15 @@ export function supplierDetails(line: ProductLine): OrderDetail[] {
 
 export function supplierText(params: {
   quoteNumber: string; projectCode: string; date: string; lines: ProductLine[];
-  notesById: Record<string,string>; generalNote: string
+  notesById: Record<string,string>; generalNote: string; mode?: 'inquiry' | 'order'
 }): string {
-  const {quoteNumber,projectCode,date,lines,notesById,generalNote} = params
+  const {quoteNumber,projectCode,date,lines,notesById,generalNote,mode='order'} = params
   const header = [
-    'ELKO SOLUTIONS — TEDARİKÇİ SİPARİŞ LİSTESİ',
-    `Sipariş referansı: ${quoteNumber}`, `Proje: ${projectCode}`, `Tarih: ${date}`, '',
-    'ÖNEMLİ: Üretim ölçülerini, renkleri ve profil yönlerini sipariş vermeden önce teyit ediniz.',
+    mode==='inquiry' ? 'ELKO SOLUTIONS — TEDARİKÇİ FİYAT TALEBİ' : 'ELKO SOLUTIONS — TEDARİKÇİ SİPARİŞ LİSTESİ',
+    `${mode==='inquiry'?'Talep':'Sipariş'} referansı: ${quoteNumber}`, `Proje referansı: ${projectCode}`, `Tarih: ${date}`, '',
+    mode==='inquiry'
+      ? 'FİYAT TALEBİ: Bu belge sipariş değildir. Eksik üretim ölçüleri ve seçenekleri teyit ediniz.'
+      : 'ÖNEMLİ: Üretim ölçülerini, renkleri ve profil yönlerini sipariş vermeden önce teyit ediniz.',
   ]
   const rows = lines.map((line,i) => [
     '', `${i+1}. ${turkishProduct(line.product_type)} — ${Number(line.quantity)||1} adet`,
@@ -134,6 +136,7 @@ export function supplierText(params: {
     ...(trim(notesById[line.id])?[`Tedarikçi notu (TR): ${trim(notesById[line.id])}`]:[]),
   ].join('\n'))
   return [...header,...rows,'',`Genel tedarikçi notu: ${generalNote || '-'}`,'',
-    'Bu liste onaylı teklifin ürün satırlarından hazırlanmış bir taslaktır. Göndermeden önce kontrol ediniz.'
+    mode==='inquiry' ? 'Bu bir fiyat talebidir, üretim siparişi değildir. Göndermeden önce kontrol ediniz.'
+      : 'Bu liste onaylı teklifin ürün satırlarından hazırlanmış bir taslaktır. Göndermeden önce kontrol ediniz.'
   ].join('\n')
 }

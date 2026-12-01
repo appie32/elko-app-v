@@ -67,6 +67,12 @@ export default function ProjectDetailPage() {
   async function finishMeasurement() {
     if (!project || saving) return
     if (!lines.length) { setMessage('Voeg eerst minimaal één ingemeten productregel toe.'); return }
+    const incomplete = lines.filter(line => line.product_type !== 'Extra werkzaamheden' &&
+      !(Number(line.width_mm)>0 && Number(line.height_mm)>0))
+    if (incomplete.length) {
+      setMessage(`Inmeting nog niet compleet: ${incomplete.length} productregel(s) missen breedte of hoogte. Een Turkse prijsaanvraag kan wel al eerder.`)
+      return
+    }
     if (!window.confirm('Zijn de maten en productkeuzes gecontroleerd? Markeer de inmeting dan als afgerond.')) return
     setSaving(true)
     const { error } = await supabase.from('projects').update({ status: 'Ingemeten' }).eq('id', project.id)
@@ -119,6 +125,8 @@ export default function ProjectDetailPage() {
               <Link className="button" href={`/projects/${project.id}/quote`}>{nextProjectAction(project.status).label}</Link>}
             {nextProjectAction(project.status).action === 'photos' &&
               <Link className="button" href={`/projects/${project.id}/photos`}>Montagefoto's</Link>}
+            {nextProjectAction(project.status).action === 'supplier' &&
+              <Link className="button" href={`/projects/${project.id}/supplier-order?mode=order`}>Definitieve bestellijst (TR)</Link>}
             {['Nieuwe aanvraag','Inmeting gepland','Ingemeten'].includes(project.status) &&
               <button className="button secondary" disabled={saving || !lines.length || project.status==='Ingemeten'} onClick={finishMeasurement}>Inmeting afronden</button>}
           </div>
@@ -141,8 +149,8 @@ export default function ProjectDetailPage() {
           <Link className="button" href={`/projects/${project.id}/product-lines/new`}>Productregel toevoegen</Link>
           <Link className="button secondary" href={`/projects/${project.id}/quote`}>Offerte maken</Link>
           <Link className="button secondary" href={`/projects/${project.id}/photos`}>Foto&apos;s / inmeetalbum</Link>
-          {['Akkoord / opdracht','Bestelling doorgezet','Montage gepland','Gemonteerd','Afgerond'].includes(project.status) &&
-            <Link className="button secondary" href={`/projects/${project.id}/supplier-order`}>Bestellijst leverancier (TR)</Link>}
+          <Link className="button secondary" href={`/projects/${project.id}/supplier-order?mode=inquiry`}>Prijsaanvraag Turkije (TR)</Link>
+          <Link className="button secondary" href={`/projects/${project.id}/supplier-order?mode=order`}>Bestelling Turkije (TR) na akkoord</Link>
           <Link className="button secondary" href={`/projects/${project.id}/appointments/new`}>Afspraak toevoegen</Link>
           <Link className="button secondary" href="/projects">Alle projecten</Link>
         </div>

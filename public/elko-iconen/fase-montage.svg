@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="fase-montage">
+<rect x="1" y="1" width="62" height="62" rx="13" fill="#F7F4EF"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M14 13L27 26M11 16L18 9L32 23L25 30Z" fill="none" stroke="#183247" stroke-width="2.7" /><path d="M27 27L51 51" fill="none" stroke="#183247" stroke-width="3.0" /><path d="M45 13Q39 20 44 25L19 51L13 45L38 20Q35 13 42 10L45 17L51 11Q53 19 45 23" fill="none" stroke="#B89B5E" stroke-width="2.8" /></g>
+</svg>
