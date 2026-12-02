@@ -7,156 +7,117 @@ export type SupplierPdfMode = 'inquiry' | 'order'
 export type SupplierPdfInput = {
   mode: SupplierPdfMode
   quoteNumber: string
+  projectCode?: string
   projectName: string
+  customerName?: string
+  projectCity?: string
   lines: ProductLine[]
   notesById: Record<string, string>
   generalNote: string
 }
 
-/**
- * Bouwt een ECHT downloadbaar A4-PDF in de browser, zonder popup of printdialoog.
- * Een Canvas (met Unicode/Turkse tekens) wordt per pagina in pdf-lib ingesloten.
- * Dit levert een visueel scherpe, maar niet doorzoekbare PDF op.
- */
+// Client-side PDF generator. No popup, automatic sending or extra server permissions.
 export async function makeSupplierPdf(input: SupplierPdfInput): Promise<Blob> {
   const { PDFDocument } = await import('pdf-lib')
   const pdf = await PDFDocument.create()
-  const W = 595.28
-  const H = 841.89
-  const SCALE = 2.4
-  const X = 43
-  const R = W - X
-  const M = R - X
-  const BOTTOM = H - 71
-  const dark = '#112839'
-  const gold = '#B89B5E'
-  const muted = '#5B6972'
+  const W = 595.28, H = 841.89, S = 2, X = 40, B = 783, R = W - X
   const canvas = document.createElement('canvas')
-  canvas.width = Math.ceil(W * SCALE)
-  canvas.height = Math.ceil(H * SCALE)
+  canvas.width = Math.ceil(W * S)
+  canvas.height = Math.ceil(H * S)
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('De browser kan geen PDF-canvas maken.')
-  ctx.scale(SCALE, SCALE)
-  let y = 0
-  let pageNo = 0
-  const title = input.mode === 'inquiry' ? 'TEDARİKÇİ FİYAT TALEBİ' : 'TEDARİKÇİ SİPARİŞ LİSTESİ'
-  const prefix = input.mode === 'inquiry' ? 'FİYAT TALEBİ' : 'SİPARİŞ'
-
-  function font(size: number, bold = false) {
-    ctx!.font = `${bold ? '700' : '400'} ${size}px Arial, Helvetica, sans-serif`
+  if (!ctx) throw new Error('PDF-canvas kon niet worden gemaakt.')
+  ctx.scale(S, S)
+  let pageNumber = 0, y = 0
+  const font = (size:number,bold=false) => {ctx.font=`${bold?'bold':'normal'} ${size}px Arial, sans-serif`}
+  const write = (value:string,x:number,top:number,size=10,color='#13283a',bold=false) => {
+    font(size,bold);ctx.fillStyle=color;ctx.fillText(String(value),x,top)
   }
-  function write(txt: string, x: number, top: number, size: number, color = dark, bold = false) {
-    font(size, bold)
-    ctx!.fillStyle = color
-    ctx!.fillText(txt, x, top)
-  }
-  function wrap(text: string, width: number, size: number, bold = false): string[] {
-    font(size, bold)
-    const result: string[] = []
-    const chunks = String(text || '').replace(/\r/g, '').split('\n')
-    for (const paragraph of chunks) {
-      if (!paragraph.trim()) { result.push(''); continue }
-      let line = ''
-      for (const word of paragraph.split(/\s+/)) {
-        const candidate = line ? `${line} ${word}` : word
-        if (ctx!.measureText(candidate).width > width && line) {
-          result.push(line)
-          line = word
-        } else line = candidate
+  function wrap(value:string,maxWidth:number,size=10,bold=false):string[] {
+    font(size,bold)
+    const result:string[]=[]
+    for (const paragraph of String(value||'').split(/\r?\n/)) {
+      let line=''
+      for(const word of paragraph.split(/\s+/).filter(Boolean)) {
+        const candidate=line?`${line} ${word}`:word
+        if(line && ctx.measureText(candidate).width>maxWidth){result.push(line);line=word}else line=candidate
       }
-      if (line) result.push(line)
+      if(line) result.push(line)
+      else if(!paragraph.trim()) result.push('')
     }
     return result
   }
-  function linesOf(text: string, width: number, size = 10, bold = false) {
-    return wrap(text, width, size, bold).length
+  async function finish() {
+    ctx.strokeStyle='#c9b993';ctx.beginPath();ctx.moveTo(X,H-49);ctx.lineTo(R,H-49);ctx.stroke()
+    write('ELKO Solutions - Controleer maten en opties voor verzending',X,H-33,8,'#64717b')
+    write(`${pageNumber}`,R-12,H-33,8,'#64717b')
+    const png=await pdf.embedPng(canvas.toDataURL('image/png'))
+    pdf.addPage([W,H]).drawImage(png,{x:0,y:0,width:W,height:H})
   }
-  async function finishPage() {
-    ctx!.strokeStyle = '#D5C7AE'
-    ctx!.lineWidth = 0.6
-    ctx!.beginPath(); ctx!.moveTo(X, H-45); ctx!.lineTo(R, H-45); ctx!.stroke()
-    write('ELKO Solutions  •  Göndermeden önce ölçüleri ve seçenekleri kontrol edin', X, H-30, 8.2, muted)
-    write(`${pageNo}`, R-14, H-30, 8.2, muted)
-    const data = canvas.toDataURL('image/png')
-    const png = await pdf.embedPng(data)
-    const page = pdf.addPage([W, H])
-    page.drawImage(png, { x: 0, y: 0, width: W, height: H })
+  function start() {
+    pageNumber++
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)
+    ctx.fillStyle='#142c40';ctx.fillRect(0,0,W,90)
+    ctx.fillStyle='#b89b5e';ctx.fillRect(0,89,W,3)
+    write('ELKO SOLUTIONS',X,43,20,'#fff',true)
+    write(input.mode==='inquiry'?'TEDARİKÇİ FİYAT TALEBİ':'TEDARİKÇİ SİPARİŞ LİSTESİ',X,64,11,'#e6d7ac',true)
+    y=114
+    const metadata=[
+      `Belge: ${input.quoteNumber}`,
+      `Müşteri: ${input.customerName||'-'}`,
+      `Proje: ${input.projectName||'-'}`,
+      `Proje referansı: ${input.projectCode||input.quoteNumber}`,
+      `Şehir: ${input.projectCity||'-'}  |  Tarih: ${new Date().toLocaleDateString('tr-TR')}`,
+    ]
+    for(const entry of metadata) for(const line of wrap(entry,W-2*X,9.5)) {write(line,X,y,9.5);y+=15}
+    y+=5
+    const note=input.mode==='inquiry'
+      ? 'FİYAT TALEBİ: Bu belge sipariş değildir. Eksik üretim ölçüleri teyit edilecektir.'
+      : 'SİPARİŞ KONTROLÜ: Kesin üretimden önce ölçüleri, renkleri ve profilleri teyit ediniz.'
+    const notes=wrap(note,W-2*X-18,9)
+    ctx.fillStyle='#fff6e5';ctx.fillRect(X,y-4,W-2*X,notes.length*14+13)
+    y+=10
+    for(const line of notes){write(line,X+9,y,9);y+=14}
+    y+=15
   }
-  function startPage() {
-    pageNo++
-    ctx!.fillStyle = '#FFFFFF'; ctx!.fillRect(0,0,W,H)
-    ctx!.fillStyle = dark; ctx!.fillRect(0,0,W,90)
-    ctx!.fillStyle = gold; ctx!.fillRect(0,89,W,2)
-    write('ELKO',X,43,23,'#FFFFFF',true)
-    write('S O L U T I O N S',X,61,8.5,'#FFFFFF')
-    font(12,true)
-    write(title,R-ctx!.measureText(title).width,50,12,'#D6BC84',true)
-    write(`${prefix}  •  ${input.quoteNumber}`,X,116,10,dark,true)
-    write(`Proje: ${input.projectName}`,X,133,10,muted)
-    write(`Tarih: ${new Date().toLocaleDateString('tr-TR')}`,X,149,10,muted)
-    y=170
-    ctx!.fillStyle='#FFF8EA';ctx!.fillRect(X,y,M,42)
-    const info = input.mode === 'inquiry'
-      ? 'ÖN FİYAT TALEBİ: Bu belge sipariş değildir. Eksik üretim ölçüleri ve seçenekler teyit edilmelidir.'
-      : 'SİPARİŞ KONTROLÜ: Üretim ölçülerini, renkleri ve profil yönlerini siparişten önce teyit ediniz.'
-    wrap(info,M-18,9.3).forEach((line,i)=>write(line,X+9,y+16+i*13,9.3,dark))
-    y += 53
-  }
-  async function ensureSpace(height: number) {
-    if (y + height > BOTTOM) {
-      await finishPage()
-      startPage()
-    }
-  }
-  startPage()
-  for (let i=0;i<input.lines.length;i++) {
-    const item = input.lines[i]
-    const details = supplierDetails(item)
-    const extra = (input.notesById[item.id]||'').trim()
-    const entries = details.map(d=>`${d.label}: ${d.value}`)
-    if (extra) entries.push(`Tedarikçi notu: ${extra}`)
-    const titleText = `${i+1}. ${turkishProduct(item.product_type)}  —  ${Number(item.quantity)||1} adet`
-    const detailLines = entries.reduce((sum,e)=>sum+linesOf(e,M-28,9.1),0)
-    const titleHeight = linesOf(titleText,M-28,11.1,true)*14
-    const itemHeight = 16+titleHeight+detailLines*12.7+14
-    if (itemHeight <= BOTTOM-230) {
-      await ensureSpace(itemHeight)
-      ctx.fillStyle = i%2===0 ? '#F3F5F5' : '#FFFFFF'
-      ctx.fillRect(X,y,M,itemHeight)
-      let top=y+16
-      for (const line of wrap(titleText,M-28,11.1,true)) {write(line,X+13,top,11.1,dark,true);top+=14}
-      top+=4
-      for (const e of entries) for(const line of wrap(e,M-28,9.1)) {write(line,X+13,top,9.1,muted);top+=12.7}
-      y+=itemHeight+5
-    } else {
-      // Grote productbeschrijvingen kunnen bij meerdere pagina's verderlopen.
-      await ensureSpace(45)
-      write(titleText,X+9,y+13,11.1,dark,true);y+=26
-      for(const entry of entries) for(const line of wrap(entry,M-26,9.1)) {
-        await ensureSpace(16)
-        write(line,X+12,y+10,9.1,muted);y+=14
+  async function room(height:number) { if(y+height>B){await finish();start()} }
+  start()
+  for(let i=0;i<input.lines.length;i++) {
+    const item=input.lines[i]
+    const details=supplierDetails(item).map(d=>`${d.label}: ${d.value}`)
+    const comment=(input.notesById[item.id]||'').trim()
+    if(comment) details.push(`Tedarikçi notu: ${comment}`)
+    const title=`${i+1}. ${turkishProduct(item.product_type)} - ${Number(item.quantity)||1} adet`
+    const titleLines=wrap(title,W-2*X-24,11,true)
+    await room(Math.max(38,titleLines.length*15+22))
+    ctx.fillStyle='#f0f3f5';ctx.fillRect(X,y-3,W-2*X,titleLines.length*15+16)
+    y+=13
+    for(const line of titleLines){write(line,X+10,y,11,'#173044',true);y+=15}
+    y+=8
+    for(const detail of details) {
+      for(const line of wrap(detail,W-2*X-24,9)) {
+        await room(17)
+        write(line,X+11,y,9,'#51616e');y+=15
       }
-      y+=10
     }
+    y+=19
   }
   if(input.generalNote.trim()) {
-    const rows = wrap(`Genel tedarikçi notu: ${input.generalNote.trim()}`,M-16,9.5)
-    await ensureSpace(28+rows.length*13)
-    ctx.fillStyle='#F8F3E9';ctx.fillRect(X,y,M,18+rows.length*13)
-    rows.forEach((v,i)=>write(v,X+8,y+16+i*13,9.5,dark))
-    y += 28 + rows.length*13
+    await room(40)
+    for(const line of wrap(`Genel tedarikçi notu: ${input.generalNote}`,W-2*X-10,9)){
+      await room(16);write(line,X+4,y,9);y+=16
+    }
   }
-  await finishPage()
+  await finish()
   return new Blob([await pdf.save() as BlobPart],{type:'application/pdf'})
 }
 
-export async function downloadSupplierPdf(input: SupplierPdfInput): Promise<void> {
-  const pdf = await makeSupplierPdf(input)
-  const file = URL.createObjectURL(pdf)
-  const a = document.createElement('a')
-  a.href = file
-  const base = input.quoteNumber.replace(/[^\w-]/g,'').slice(0,90) || 'ELKO'
-  a.download = `${input.mode==='inquiry'?'Fiyat-Talebi':'Siparis'}-${base}.pdf`
+export async function downloadSupplierPdf(input:SupplierPdfInput):Promise<void>{
+  const blob=await makeSupplierPdf(input)
+  const url=URL.createObjectURL(blob)
+  const a=document.createElement('a')
+  a.href=url
+  const code=input.quoteNumber.replace(/[^\w-]/g,'').slice(0,80)||'ELKO'
+  a.download=`${input.mode==='inquiry'?'Fiyat-Talebi':'Siparis'}-${code}.pdf`
   document.body.appendChild(a);a.click();a.remove()
-  window.setTimeout(()=>URL.revokeObjectURL(file),20_000)
+  window.setTimeout(()=>URL.revokeObjectURL(url),20000)
 }
