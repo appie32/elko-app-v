@@ -1,9 +1,9 @@
-/** V9.1 - centrale fases; prijsaanvraag is een optionele zijstap, geen verplichte status. */
+/** V9.2 – werkvoorraad op basis van daadwerkelijke klant- en orderfase. */
 export const WORKFLOW = [
   { label: 'Aanvraag', description: 'Klant en project', statuses: ['Nieuwe aanvraag'] },
   { label: 'Inmeting', description: 'Afspraak en maten', statuses: ['Inmeting gepland', 'Ingemeten'] },
-  { label: 'Offerte', description: 'Voorstel en akkoord', statuses: ['Offerte gemaakt', 'Offerte verzonden', 'Akkoord / opdracht', 'Akkoord klant'] },
-  { label: 'Bestelling', description: 'Leverancier en productie', statuses: ['Bestelling doorgezet'] },
+  { label: 'Offerte', description: 'Voorstel uitbrengen', statuses: ['Offerte gemaakt', 'Offerte verzonden'] },
+  { label: 'Bestelling', description: 'Klantakkoord, leverancier en productie', statuses: ['Akkoord / opdracht', 'Akkoord klant', 'Bestelling doorgezet'] },
   { label: 'Montage', description: 'Planning en uitvoering', statuses: ['Montage gepland', 'Gemonteerd'] },
   { label: 'Nazorg', description: 'Opgeleverd en service', statuses: ['Afgerond'] },
 ] as const
